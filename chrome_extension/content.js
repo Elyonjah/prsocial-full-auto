@@ -28,38 +28,82 @@ function findButtonByText(keywords, root = document) {
 
 function detectTaskTypeFromPage() {
   const panelText = normalize(document.body.innerText || "");
-  if (panelText.includes("commentaire sur instagram") || panelText.includes("commentaire")) {
+  if (panelText.includes("commentaire sur instagram") || panelText.includes("laisser un commentaire") || panelText.includes("commentaire")) {
     return "comment";
   }
-  if (panelText.includes("j'aime") || panelText.includes("like")) {
+  if (panelText.includes("j'aime") || panelText.includes("aimer la publication") || panelText.includes("like")) {
     return "like";
   }
   return "follow";
 }
 
+function extractRequiredCommentFromPage() {
+  const rawText = document.body.innerText || "";
+  const markers = ["Texte du commentaire :", "Commentaire imposé :", "Commentaire :", "Text :"];
+  for (const m of markers) {
+    if (rawText.includes(m)) {
+      const after = rawText.split(m)[1].trim();
+      const firstLine = after.split("\n")[0].trim();
+      if (firstLine && firstLine.length > 1 && firstLine.length < 180) {
+        return firstLine;
+      }
+    }
+  }
+  return "";
+}
+
 function extractInstagramLink() {
-  // Mitady rohy instagram.com ao amin'ny faritra misy ny tâche na manerana ny pejy
+  // 1. Mitady rohy <a href="*instagram.com*">
   const links = Array.from(document.querySelectorAll("a[href*='instagram.com']"));
   for (const a of links) {
     const href = (a.href || "").trim();
     if (
       href.includes("instagram.com/") &&
       !href.includes("instagram.com/accounts") &&
-      !href.includes("instagram.com/explore") &&
-      !href.includes("instagram.com/reels")
+      !href.includes("instagram.com/explore")
     ) {
       return href;
     }
   }
 
-  // Raha voafintina toy ny "www.instagr..." eo amin'ny texte dia zahao ny attribut data-* na title
-  const dataEls = Array.from(document.querySelectorAll("[data-url*='instagram.com'], [data-href*='instagram.com']"));
+  // 2. Mitady attribut data-url / data-href / title
+  const dataEls = Array.from(document.querySelectorAll("[data-url*='instagram.com'], [data-href*='instagram.com'], [title*='instagram.com']"));
   for (const el of dataEls) {
-    const val = el.getAttribute("data-url") || el.getAttribute("data-href");
-    if (val && val.includes("instagram.com")) return val;
+    const val = el.getAttribute("data-url") || el.getAttribute("data-href") || el.getAttribute("title");
+    if (val && val.includes("instagram.com")) return val.trim();
+  }
+
+  // 3. Mitady URL mivantana anaty lahatsoratra
+  const bodyText = document.body.innerText || "";
+  const match = bodyText.match(/https?:\/\/(?:www\.)?instagram\.com\/[^\s"'<>]+/i);
+  if (match && match[0]) {
+    return match[0].trim();
   }
 
   return null;
+}
+
+async function selectAvailableInstagramTaskIfNeeded() {
+  // Raha efa misy Commencer na Vérifier dia tsy mila misafidy
+  if (findButtonByText(["commencer", "vérifier mon abonnement", "vérifier", "verify"])) {
+    return false;
+  }
+
+  // Mitady karatra iraka Instagram ao amin'ny lisitra
+  const taskKeywords = ["abonnement sur instagram", "j'aime sur instagram", "like sur instagram", "commentaire sur instagram"];
+  const candidates = Array.from(document.querySelectorAll("div, li, article, a, button"));
+  for (const el of candidates) {
+    if (!isVisible(el)) continue;
+    const txt = normalize(el.innerText || "");
+    if (txt.length > 5 && txt.length < 220 && taskKeywords.some((k) => txt.includes(k))) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      await sleep(400);
+      el.click();
+      await sleep(1500);
+      return true;
+    }
+  }
+  return false;
 }
 
 async function clickCommencerIfNeeded() {
@@ -68,6 +112,9 @@ async function clickCommencerIfNeeded() {
   if (verifyBtn) {
     return { status: "already_started" };
   }
+
+  // Safidio aloha ny iraka raha tsy mbola voafidy
+  await selectAvailableInstagramTaskIfNeeded();
 
   // Mitady tâche izay misy sisiny/sata orange raha misy ao amin'ny lisitra
   const allItems = Array.from(document.querySelectorAll("*"));
@@ -104,7 +151,7 @@ async function clickCommencerIfNeeded() {
     return { status: "clicked_commencer" };
   }
 
-  throw new Error("Tsy hita ny bokotra Commencer.");
+  throw new Error("Tsy hita ny bokotra Commencer (na tsy misy iraka intsony).");
 }
 
 async function runSingleTaskFlow(options = {}) {
@@ -113,21 +160,22 @@ async function runSingleTaskFlow(options = {}) {
   // 1. Manindry Commencer raha mbola tsy nanomboka
   const startInfo = await clickCommencerIfNeeded();
   if (startInfo.status.startsWith("clicked_commencer")) {
-    await sleep(2200);
+    await sleep(2500);
   }
 
   // 2. Maka ny rohy Instagram sy ny karazana tâche (follow / like / comment)
   const taskType = detectTaskTypeFromPage();
-  let igUrl = extractInstagramLink();
+  const requiredComment = taskType === "comment" ? extractRequiredCommentFromPage() : "";
+  const pageContext = (document.body.innerText || "").slice(0, 600);
 
-  // Raha mbola tsy nipoitra avy hatrany ny rohy dia miandry kely
-  if (!igUrl) {
-    await sleep(1800);
+  let igUrl = extractInstagramLink();
+  for (let attempt = 0; attempt < 4 && !igUrl; attempt++) {
+    await sleep(1200);
     igUrl = extractInstagramLink();
   }
 
   if (!igUrl) {
-    throw new Error("Tsy hita ny rohy Instagram aorian'ny Commencer. Jereo raha misokatra tsara ny tâche.");
+    throw new Error("Tsy hita ny rohy Instagram aorian'ny Commencer.");
   }
 
   // 3. Mandefa mankany amin'ny background.js mba hanokatra IG, hanao action, hanakatona IG, ary hanamarina
@@ -136,6 +184,8 @@ async function runSingleTaskFlow(options = {}) {
     payload: {
       url: igUrl,
       taskType,
+      requiredComment,
+      pageContext,
       commentsList,
       serverUrl,
       extensionToken,
@@ -149,10 +199,11 @@ async function runSingleTaskFlow(options = {}) {
 
   // 4. Raha nampandehanina ny autoNext dia manindry "Tâche suivante" aorian'ny Vérifier
   if (autoNext) {
-    await sleep(2000);
+    await sleep(2500);
     const nextBtn = findButtonByText(["tâche suivante", "suivante", "next task"]);
     if (nextBtn && isVisible(nextBtn)) {
       nextBtn.click();
+      await sleep(1200);
       return { action: "completed_and_next", taskType, igUrl, details: bgResp.result };
     }
   }
@@ -161,7 +212,7 @@ async function runSingleTaskFlow(options = {}) {
 }
 
 async function verifyCurrentTask() {
-  await sleep(800);
+  await sleep(1000);
   const verifyBtn = findButtonByText(["vérifier mon abonnement", "vérifier", "confirmer", "verify"]);
   if (verifyBtn) {
     verifyBtn.scrollIntoView({ behavior: "smooth", block: "center" });
