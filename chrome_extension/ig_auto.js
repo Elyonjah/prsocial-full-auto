@@ -13,17 +13,16 @@ function igIsVisible(el) {
 }
 
 async function doFollow() {
-  await igSleep(1200);
+  await igSleep(1500);
   const buttons = Array.from(document.querySelectorAll("button, [role='button']"));
   for (const btn of buttons) {
     if (!igIsVisible(btn)) continue;
     const txt = igNormalize(btn.innerText || btn.textContent || "");
-    // Fadio ny "following / abonné(e)" raha efa voasoratra
     if (txt === "follow" || txt === "suivre" || txt === "follow back" || txt === "s'abonner") {
       btn.scrollIntoView({ behavior: "smooth", block: "center" });
       await igSleep(400);
       btn.click();
-      await igSleep(1200);
+      await igSleep(1500);
       return "followed";
     }
   }
@@ -31,18 +30,17 @@ async function doFollow() {
 }
 
 async function doLike() {
-  await igSleep(1200);
-  // Mitady kisary fo (Like) tsy mbola mena/voatsindry
+  await igSleep(1500);
   const svgs = Array.from(document.querySelectorAll("svg"));
   for (const svg of svgs) {
     const aria = igNormalize(svg.getAttribute("aria-label") || "");
-    if (aria === "like" || aria === "j'aime") {
+    if (aria === "like" || aria === "j'aime" || aria === "j’aime") {
       const clickable = svg.closest("button, [role='button']") || svg;
       if (igIsVisible(clickable)) {
         clickable.scrollIntoView({ behavior: "smooth", block: "center" });
         await igSleep(400);
         clickable.click();
-        await igSleep(1000);
+        await igSleep(1200);
         return "liked";
       }
     }
@@ -51,7 +49,7 @@ async function doLike() {
 }
 
 async function doComment(commentText) {
-  await igSleep(1200);
+  await igSleep(1500);
   const textToPost = (commentText || "Top ! 🔥").trim();
 
   // Tsindrio aloha ny kisary Commentaire raha misy
@@ -62,7 +60,7 @@ async function doComment(commentText) {
       const btn = svg.closest("button, [role='button']");
       if (btn && igIsVisible(btn)) {
         btn.click();
-        await igSleep(800);
+        await igSleep(1000);
         break;
       }
     }
@@ -82,10 +80,18 @@ async function doComment(commentText) {
   }
 
   commentBox.focus();
-  commentBox.value = textToPost;
-  commentBox.dispatchEvent(new Event("input", { bubbles: true }));
-  commentBox.dispatchEvent(new Event("change", { bubbles: true }));
-  await igSleep(600);
+  commentBox.click();
+  await igSleep(300);
+
+  // Mampiasa execCommand mba ho voarain'ny React ao amin'ny Instagram
+  document.execCommand("selectAll", false, null);
+  const inserted = document.execCommand("insertText", false, textToPost);
+  if (!inserted || !commentBox.value) {
+    commentBox.value = textToPost;
+    commentBox.dispatchEvent(new Event("input", { bubbles: true }));
+    commentBox.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  await igSleep(800);
 
   // Mitady bokotra Publier / Post
   const btns = Array.from(document.querySelectorAll("button, [role='button']"));
@@ -94,14 +100,13 @@ async function doComment(commentText) {
     const t = igNormalize(b.innerText || b.textContent || "");
     if (t === "post" || t === "publier") {
       b.click();
-      await igSleep(1200);
+      await igSleep(1500);
       return `commented: ${textToPost}`;
     }
   }
 
-  // Raha tsy hita ny bokotra, andramo tsindriana Enter
   commentBox.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true }));
-  await igSleep(1000);
+  await igSleep(1200);
   return `comment_submitted_enter: ${textToPost}`;
 }
 
