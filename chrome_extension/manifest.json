@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PR.SOCIAL Full Auto v2",
-  "version": "2.1",
-  "description": "Single-step flow assistant for PR.SOCIAL & Instagram tasks",
+  "name": "PR.SOCIAL Full Auto v2.2",
+  "version": "2.2",
+  "description": "Auto-loop & single-step assistant for PR.SOCIAL & Instagram tasks",
   "permissions": [
     "tabs",
     "activeTab",
@@ -12,7 +12,9 @@
   "host_permissions": [
     "https://pr.social/*",
     "https://www.instagram.com/*",
-    "https://*.onrender.com/*"
+    "https://*.onrender.com/*",
+    "http://localhost:7860/*",
+    "https://*/*"
   ],
   "background": {
     "service_worker": "background.js"
