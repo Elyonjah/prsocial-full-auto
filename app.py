@@ -231,5 +231,48 @@ def analyze():
         c.close()
         return jsonify(error=f'Groq API error: {str(e)[:300]}'), 502
 
+
+@app.post('/api/generate-comment')
+def api_generate_comment():
+    # Check either X-Extension-Token or Authorization: Bearer <token>
+    if EXTENSION_TOKEN:
+        x_tok = request.headers.get('X-Extension-Token', '')
+        auth_hdr = request.headers.get('Authorization', '')
+        bearer_tok = auth_hdr.replace('Bearer ', '').strip() if auth_hdr.startswith('Bearer ') else ''
+        if not (secrets.compare_digest(x_tok, EXTENSION_TOKEN) or secrets.compare_digest(bearer_tok, EXTENSION_TOKEN)):
+            return jsonify(error='Token tsy mety.'), 401
+
+    d = request.get_json(silent=True) or {}
+    context = d.get('context', '') or d.get('url', '')
+    if not GROQ_API_KEY:
+        import random
+        return jsonify(comment=random.choice(DEFAULT_COMMENTS), source='fallback')
+
+    prompt = (
+        "Mamorona commentaire fohy, voajanahary, tsara fanahy (1 fehezanteny fohy na emoji 1-2, amin'ny teny frantsay) "
+        "ho an'ny publication Instagram araka izao toromarika izao (aza asiana guillemets): "
+        f"{str(context)[:400]}"
+    )
+    try:
+        resp = requests.post(
+            'https://api.groq.com/openai/v1/chat/completions',
+            headers={'Authorization': f'Bearer {GROQ_API_KEY}', 'Content-Type': 'application/json'},
+            json={
+                'model': os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+                'messages': [{'role': 'user', 'content': prompt}],
+                'temperature': 0.7,
+                'max_tokens': 60
+            },
+            timeout=15
+        )
+        resp.raise_for_status()
+        txt = resp.json()['choices'][0]['message']['content'].strip().strip('"').strip("'")
+        if txt:
+            return jsonify(comment=txt, source='groq')
+    except Exception as e:
+        pass
+    import random
+    return jsonify(comment=random.choice(DEFAULT_COMMENTS), source='fallback')
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.getenv('PORT', '7860')))
