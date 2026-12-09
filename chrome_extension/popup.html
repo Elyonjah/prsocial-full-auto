@@ -3,26 +3,39 @@
 <head>
   <meta charset="utf-8" />
   <style>
-    body { width: 320px; font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; padding: 12px; margin: 0; }
-    h3 { margin: 0 0 10px; font-size: 15px; }
+    body { width: 330px; font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; padding: 12px; margin: 0; }
+    h3 { margin: 0 0 10px; font-size: 15px; color: #38bdf8; }
     label { display: block; font-size: 12px; margin-top: 8px; color: #cbd5e1; }
     input, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 12px; }
     .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
     .row input[type="checkbox"] { width: auto; margin: 0; }
-    button { width: 100%; margin-top: 10px; padding: 9px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    button { width: 100%; margin-top: 8px; padding: 9px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12.5px; }
+    .btn-loop { background: #16a34a; color: #fff; }
+    .btn-stop { background: #dc2626; color: #fff; }
     .btn-primary { background: #7c3aed; color: #fff; }
     .btn-save { background: #2563eb; color: #fff; }
-    #status { margin-top: 10px; padding: 8px; border-radius: 6px; background: #1e293b; font-size: 11px; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow-y: auto; }
+    #status { margin-top: 10px; padding: 8px; border-radius: 6px; background: #1e293b; font-size: 11px; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow-y: auto; border: 1px solid #334155; }
   </style>
 </head>
 <body>
-  <h3>PR.SOCIAL Full Auto v2 (Single Task)</h3>
+  <h3>PR.SOCIAL Full Auto v2.2</h3>
 
-  <button id="runOneBtn" class="btn-primary">Ataovy 1 Tâche Feno (Commencer -> IG -> Vérifier)</button>
+  <div class="grid2">
+    <button id="startLoopBtn" class="btn-loop" style="margin-top:0;">Alefa Auto-Loop</button>
+    <button id="stopLoopBtn" class="btn-stop" style="margin-top:0;">Ajanona (Stop)</button>
+  </div>
+
+  <button id="runOneBtn" class="btn-primary">Ataovy 1 Tâche Feno (Single)</button>
 
   <div class="row">
-    <input type="checkbox" id="autoNextChk" />
-    <label for="autoNextChk" style="margin:0;">Tsindry "Tâche suivante" aorian'ny Vérifier (1 ihany isaky ny tsindry)</label>
+    <label for="loopDelaySec" style="margin:0; flex:1;">Fiatoana eo anelanelan'ny tâche (segondra):</label>
+    <input type="number" id="loopDelaySec" value="12" min="5" max="120" style="width:65px; margin-top:0;" />
+  </div>
+
+  <div class="row">
+    <input type="checkbox" id="autoNextChk" checked />
+    <label for="autoNextChk" style="margin:0;">Tsindry "Tâche suivante" aorian'ny Vérifier</label>
   </div>
 
   <div class="row">
@@ -30,7 +43,7 @@
     <label for="useGroqChk" style="margin:0;">Ampiasao Groq AI Comment (raha Commentaire)</label>
   </div>
 
-  <label>Server URL (Render)</label>
+  <label>Server URL (Render / HF)</label>
   <input type="text" id="serverUrl" placeholder="https://prsocial-full-auto.onrender.com" />
 
   <label>Extension Token</label>
@@ -43,7 +56,7 @@ Magnifique ! 😍</textarea>
 
   <button id="saveBtn" class="btn-save">Tehirizo ny Paramètres</button>
 
-  <div id="status">Vonona (mode iray isaky ny mandeha).</div>
+  <div id="status">Vonona. Tsindrio "Alefa Auto-Loop" raha tiana handeha mitohy.</div>
   <script src="popup.js"></script>
 </body>
 </html>
