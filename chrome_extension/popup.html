@@ -1,20 +1,49 @@
-<!doctype html><html lang="mg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PR.SOCIAL Full Auto</title>
-<style>body{width:340px;background:#101b2d;color:#eef5ff;font:13.5px system-ui;padding:14px}input,button{width:100%;padding:9px;margin:5px 0;border-radius:8px;border:1px solid #344a66;background:#0b1422;color:white;box-sizing:border-box}button{background:#1677d2;border:0;font-weight:700;cursor:pointer}.green{background:#16a34a}.purple{background:#7c3aed}.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}small{color:#a8b8ce}#msg{white-space:pre-wrap;color:#86efac;margin-top:8px;font-size:12px}</style></head>
+<!DOCTYPE html>
+<html lang="mg">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { width: 320px; font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; padding: 12px; margin: 0; }
+    h3 { margin: 0 0 10px; font-size: 15px; }
+    label { display: block; font-size: 12px; margin-top: 8px; color: #cbd5e1; }
+    input, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
+    .row input[type="checkbox"] { width: auto; margin: 0; }
+    button { width: 100%; margin-top: 10px; padding: 9px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .btn-primary { background: #7c3aed; color: #fff; }
+    .btn-save { background: #2563eb; color: #fff; }
+    #status { margin-top: 10px; padding: 8px; border-radius: 6px; background: #1e293b; font-size: 11px; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow-y: auto; }
+  </style>
+</head>
 <body>
-<h3 style="margin:0 0 6px;">PR.SOCIAL Full Auto v2</h3>
-<small>1. Hetsika mivantana amin'ny onglet misokatra:</small>
-<div class="row">
-  <button class="green" id="igFollow">IG Follow</button>
-  <button class="green" id="igLike">IG Like</button>
-  <button class="green" id="igComment">IG Com.</button>
-</div>
-<button class="purple" id="prStep">PR.SOCIAL: Commencer / Vérifier</button>
-<hr style="border-color:#263852;margin:10px 0;">
-<small>2. Fampifandraisana Cloud Dashboard & Groq:</small>
-<input id="server" placeholder="URL serveur (ohatra https://xxx.hf.space)">
-<input id="token" type="password" placeholder="EXTENSION_TOKEN (raha misy)">
-<button id="read">Vakio ny mission</button>
-<button id="send">Alefa any amin'ny Dashboard</button>
-<div id="msg"></div>
-<script src="popup.js"></script>
-</body></html>
+  <h3>PR.SOCIAL Full Auto v2 (Single Task)</h3>
+
+  <button id="runOneBtn" class="btn-primary">Ataovy 1 Tâche Feno (Commencer -> IG -> Vérifier)</button>
+
+  <div class="row">
+    <input type="checkbox" id="autoNextChk" />
+    <label for="autoNextChk" style="margin:0;">Tsindry "Tâche suivante" aorian'ny Vérifier (1 ihany isaky ny tsindry)</label>
+  </div>
+
+  <div class="row">
+    <input type="checkbox" id="useGroqChk" />
+    <label for="useGroqChk" style="margin:0;">Ampiasao Groq AI Comment (raha Commentaire)</label>
+  </div>
+
+  <label>Server URL (Render)</label>
+  <input type="text" id="serverUrl" placeholder="https://prsocial-full-auto.onrender.com" />
+
+  <label>Extension Token</label>
+  <input type="password" id="extensionToken" placeholder="Token..." />
+
+  <label>Lisitra Commentaire (iray isaky ny andalana)</label>
+  <textarea id="commentsBox" rows="3">Très inspirant, merci pour le partage ✨
+Top ! 🔥
+Magnifique ! 😍</textarea>
+
+  <button id="saveBtn" class="btn-save">Tehirizo ny Paramètres</button>
+
+  <div id="status">Vonona (mode iray isaky ny mandeha).</div>
+  <script src="popup.js"></script>
+</body>
+</html>
