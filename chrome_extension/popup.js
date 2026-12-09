@@ -1,40 +1,64 @@
-const $=id=>document.getElementById(id);let extracted=null;
-chrome.storage.local.get(['server','token'],x=>{$('server').value=x.server||'http://localhost:7860';$('token').value=x.token||''});
+const statusEl = document.getElementById("status");
+const serverUrlEl = document.getElementById("serverUrl");
+const extensionTokenEl = document.getElementById("extensionToken");
+const commentsBoxEl = document.getElementById("commentsBox");
+const autoNextChkEl = document.getElementById("autoNextChk");
+const useGroqChkEl = document.getElementById("useGroqChk");
 
-async function sendToActiveTab(payload){
-  let [tab]=await chrome.tabs.query({active:true,currentWindow:true});
-  if(!tab) return;
-  try{
-    let res=await chrome.tabs.sendMessage(tab.id,payload);
-    $('msg').textContent='Valiny: '+JSON.stringify(res);
-  }catch(e){
-    $('msg').textContent='Avereno refresh aloha ilay pejy dia andramo indray.';
-  }
+function setStatus(msg) {
+  statusEl.textContent = typeof msg === "string" ? msg : JSON.stringify(msg, null, 2);
 }
 
-$('igFollow').onclick=()=>sendToActiveTab({type:'IG_DO_ACTION',action:'follow'});
-$('igLike').onclick=()=>sendToActiveTab({type:'IG_DO_ACTION',action:'like'});
-$('igComment').onclick=()=>sendToActiveTab({type:'IG_DO_ACTION',action:'comment',comment:'Superbe contenu ! 🔥'});
-$('prStep').onclick=()=>sendToActiveTab({type:'RUN_PR_AUTO_STEP'});
+chrome.storage.local.get(["serverUrl", "extensionToken", "commentsText", "autoNext", "useGroq"], (data) => {
+  if (data.serverUrl) serverUrlEl.value = data.serverUrl;
+  if (data.extensionToken) extensionTokenEl.value = data.extensionToken;
+  if (data.commentsText) commentsBoxEl.value = data.commentsText;
+  autoNextChkEl.checked = Boolean(data.autoNext);
+  useGroqChkEl.checked = Boolean(data.useGroq);
+});
 
-$('read').onclick=async()=>{
-  chrome.storage.local.set({server:$('server').value.trim(),token:$('token').value});
-  let [tab]=await chrome.tabs.query({active:true,currentWindow:true});
-  if(!tab?.url?.startsWith('https://pr.social/')){$('msg').textContent='Sokafy aloha ny pejy PR.SOCIAL.';return}
-  try{
-    extracted=await chrome.tabs.sendMessage(tab.id,{type:'READ_PR_SOCIAL_PAGE'});
-    $('msg').textContent='Voavaky: '+extracted.title+'\n'+extracted.text.slice(0,350);
-  }catch(e){$('msg').textContent='Avereno refresh ilay pejy PR.SOCIAL dia andramo indray.'}
-};
+document.getElementById("saveBtn").addEventListener("click", () => {
+  chrome.storage.local.set({
+    serverUrl: serverUrlEl.value.trim(),
+    extensionToken: extensionTokenEl.value.trim(),
+    commentsText: commentsBoxEl.value,
+    autoNext: autoNextChkEl.checked,
+    useGroq: useGroqChkEl.checked
+  }, () => {
+    setStatus("Voatahiry ny paramètres.");
+  });
+});
 
-$('send').onclick=async()=>{
-  if(!extracted){$('msg').textContent='Vakio aloha ny mission.';return}
-  let server=$('server').value.trim().replace(/\/$/,'');
-  let token=$('token').value.trim();
-  let d={title:extracted.title,network:'PR.SOCIAL',url:extracted.url,details:extracted.text+'\n\nLINKS:\n'+extracted.links.map(x=>x.text+' '+x.url).join('\n')};
-  try{
-    let r=await fetch(server+'/api/missions',{method:'POST',headers:{'Content-Type':'application/json','X-Extension-Token':token},body:JSON.stringify(d)});
-    let j=await r.json();
-    $('msg').textContent=r.ok?'Voatahiry tao amin’ny Dashboard! ID: '+j.id:(j.error||'Tsy nahomby');
-  }catch(e){$('msg').textContent='Tsy tafandray amin’ny serveur. Jereo ny URL.'}
-};
+document.getElementById("runOneBtn").addEventListener("click", async () => {
+  setStatus("Manatanteraka tâche iray...");
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab || !tab.id || !tab.url || !tab.url.includes("pr.social")) {
+    setStatus("Sokafy aloha ny pejy pr.social/tasks eo amin'ny onglet misokatra.");
+    return;
+  }
+
+  const commentsList = commentsBoxEl.value
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  try {
+    const resp = await chrome.tabs.sendMessage(tab.id, {
+      type: "RUN_SINGLE_TASK",
+      options: {
+        commentsList,
+        serverUrl: serverUrlEl.value.trim(),
+        extensionToken: extensionTokenEl.value.trim(),
+        useGroq: useGroqChkEl.checked,
+        autoNext: autoNextChkEl.checked
+      }
+    });
+    if (resp && resp.ok) {
+      setStatus(resp.data);
+    } else {
+      setStatus("Olana: " + (resp?.error || "Tsy fantatra"));
+    }
+  } catch (err) {
+    setStatus("Olana: Avereno *refresh* (F5) ny pejy pr.social ary andramo indray.");
+  }
+});
